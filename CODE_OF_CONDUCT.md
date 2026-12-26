@@ -1,13 +1,13 @@
-# Code of Conduct
+# 行動規範（Code of Conduct）
 
->  Snap Hutao is adapting the following rules to keep the community safety.
+> Snap Hutao ではコミュニティの安全を守るため、以下のルールを採用しています。
 
-When participating in our open source community, we want all members to respect and support each other. To ensure the comfort and safety of our community members, we have established the following code of conduct:
+私たちのオープンソースコミュニティに参加するにあたり、すべてのメンバーが互いに尊重し支え合うことを望んでいます。コミュニティメンバーの安心と安全を確保するため、以下の行動規範を定めます：
 
-1. Respect diversity and inclusivity. We welcome people from different countries, regions, genders, sexual orientations, abilities, religions, and cultural backgrounds to participate in our community, and we encourage respect for all differences.
-2. Prohibit discrimination and harassment. We do not tolerate any form of discrimination, harassment, personal attacks, or insults. This includes but is not limited to race, gender, sexual orientation, age, religion, nationality, cultural background, physical and mental health status.
-3. Respect privacy and personal information. We protect the privacy and personal information of community members and prohibit the public disclosure of any private information. If you need to disclose certain information, please make sure you have obtained the relevant person's permission.
-4. Keep honesty and transparency. We expect community members to maintain honesty and transparency and not intentionally mislead or deceive others.
-5. Respect community rules and other members. We encourage community members to follow community rules and guidelines and maintain a polite and respectful attitude towards other members. If you find that other members are violating community rules, please report it to community administrators or organizers in a timely manner.
+1. 多様性と包摂性を尊重すること。さまざまな国・地域・性別・性的指向・能力・宗教・文化的背景を持つ人々の参加を歓迎し、あらゆる違いを尊重することを奨励します。
+2. 差別およびハラスメントの禁止。人種・性別・性的指向・年齢・宗教・国籍・文化的背景・心身の健康状態などに基づく、いかなる差別・ハラスメント・個人攻撃・侮辱も容認しません。
+3. プライバシーと個人情報の尊重。コミュニティメンバーのプライバシーと個人情報を保護し、非公開情報の無断公開を禁止します。情報を共有する必要がある場合は、必ず本人の許可を得てください。
+4. 誠実さと透明性を保つこと。メンバーは誠実かつ透明性をもって行動し、意図的に他者を誤導したり欺いたりしないことが求められます。
+5. コミュニティのルールと他のメンバーを尊重すること。ルールとガイドラインを守り、礼儀正しく敬意ある態度で接してください。本規範に違反する行為を見かけた場合は、速やかにコミュニティ管理者または運営者へ報告してください。
 
-The above is our community's code of conduct, and we expect all community members to abide by these rules. We will actively address behaviors that violate these rules. We believe that through mutual respect and support, we can build a friendly, inclusive, and beneficial open source community.
+以上が本コミュニティの行動規範であり、すべてのメンバーの遵守を求めます。違反行為に対しては適切に対処いたします。互いの尊重と協力によって、友好的で包摂的かつ有益なオープンソースコミュニティを築いていけるものと信じています。

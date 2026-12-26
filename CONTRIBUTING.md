@@ -1,66 +1,65 @@
-## Contribute Your Code
+## コードへの貢献方法
 
-### Snap.Hutao.Remastered Project
+### Snap.Hutao.Remastered プロジェクト
 
-1. Download and install [Visual Studio 2026 Community](https://visualstudio.microsoft.com/downloads/).
-   - No need to select workloads; Visual Studio will handle it automatically.
-   - Close Visual Studio Installer to ensure a smooth installation experience for workloads.
-2. Fork this repository and clone the project to your local device. Make sure with a good network. Or by this.<img width="400" alt="image" src="https://github.com/user-attachments/assets/6d861b6b-d3b7-48d0-8241-257c9b7ead54" />
+1. [Visual Studio 2026 Community](https://visualstudio.microsoft.com/downloads/) をダウンロードしてインストールします。
+   - ワークロードを手動で選択する必要はありません。Visual Studio が自動で処理します。
+   - ワークロードのインストールをスムーズに進めるため、Visual Studio Installer は閉じておいてください。
+2. 本リポジトリをフォークし、ローカル環境へクローンします（安定したネットワーク環境をご利用ください）。または以下の手順でもクローンできます。<img width="400" alt="image" src="https://github.com/user-attachments/assets/6d861b6b-d3b7-48d0-8241-257c9b7ead54" />
 
-3. Open the slnx file with your `Snap.Hutao.Remastered\src\Snap.Hutao.Remastered\Snap.Hutao.Remastered.slnx` Visual Studio will prompt you to install the necessary workloads, closing and reopening automatically.
+3. `Snap.Hutao.Remastered\src\Snap.Hutao.Remastered\Snap.Hutao.Remastered.slnx` を Visual Studio で開きます。必要なワークロードのインストールが促され、自動的に再起動されます。
 
-### Start Pull Request
+### プルリクエストの作成
 
-- All code-related changes from authors' own branches are only allowed be merged to `dev` branch
-- Please use [keywords](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/using-keywords-in-issues-and-pull-requests) to link your PR or commits with issues, so issues can be automatically closed once commits are merged into `main` branch.
+- コントリビューターのブランチからのコード変更は、すべて `dev` ブランチへのマージのみ許可されています。
+- コミットが `main` ブランチへマージされた際に関連 Issue が自動的にクローズされるよう、[キーワード](https://docs.github.com/ja/get-started/writing-on-github/working-with-advanced-formatting/using-keywords-in-issues-and-pull-requests) を用いて PR やコミットと Issue を紐付けてください。
 
-### Test Binary Package
+### バイナリパッケージのテスト
 
-After push your own git to your github, the github action will be triggerd and you can check the final .msi build file and install it. It's a release build version by msbuild. You can also build it by yourself with change build cofigreation to release and build 
-Snap.Hutao.Remastered.Installer.
+自身の GitHub リポジトリへプッシュすると GitHub Actions が自動的に実行され、生成された `.msi` ビルドファイルを確認・インストールできます（MSBuild による Release ビルドです）。また、ビルド構成を Release に変更して `Snap.Hutao.Remastered.Installer` をローカルでビルドすることも可能です。
 
-## Start New Issue
+## 新しい Issue の作成
 
-To help users solve problems faster and increase developers' efficiency in solving problems, Snap.Hutao.Remastered provides detailed documentation to explain common problems and issue templates to guide users to report program problems by submitting issues.
+ユーザーが問題を迅速に解決でき、開発者も効率よく対応できるよう、Snap.Hutao.Remastered ではよくある問題を解説するドキュメントと、不具合報告用の Issue テンプレートを用意しています。
 
-Before submitting a new issue, you should check the following pages:
+新しい Issue を立てる前に、以下のページをご確認ください：
 
-- [Other common questions](https://snaphutaorp.org/zh/advanced/FAQ)
-- [Common program exceptions](https://snaphutaorp.org/zh/advanced/exceptions)
-- [Current Opened BUG Report Issues](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/issues?q=is%3Aissue+is%3Aopen+label%3ABUG)
+- [よくある質問（FAQ）](https://snaphutaorp.org/zh/advanced/FAQ)
+- [よくあるプログラム例外](https://snaphutaorp.org/zh/advanced/exceptions)
+- [現在オープン中のバグ報告 Issue 一覧](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered/issues?q=is%3Aissue+is%3Aopen+label%3ABUG)
 
-When starting a new issue, please use the issue templates:
+新しい Issue を作成する際は、Issue テンプレートを使用してください：
 
-- Describe your issue in details to help developers to reproduce the issue
-- Your description of reproduction should be a step-by-step story
-- If your issue is about program crash
-  - Remember to provide your Device ID
-  - Check Windows Event Viewer, and attach associated `.NET Error` details in the issue body
+- 開発者が問題を再現できるよう、事象を詳細に記載してください。
+- 再現手順はステップバイステップで記述してください。
+- プログラムのクラッシュに関する Issue の場合：
+  - 必ず Device ID を記載してください。
+  - Windows イベントビューアーを確認し、関連する `.NET Error` の詳細を本文に添付してください。
 
-## Document Modification
+## ドキュメントの修正
 
-Snap.Hutao.Remastered Document site is stored in repository[SnapHutaoRemasteringProject/Snap.Hutao.Remastered.Docs](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered.Docs), you can process the following steps to test the site in your local device:
+Snap.Hutao.Remastered のドキュメントサイトは [SnapHutaoRemasteringProject/Snap.Hutao.Remastered.Docs](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered.Docs) リポジトリで管理されています。以下の手順でローカル環境にてプレビューできます：
 
-1. Download and install [NodeJS 24](https://nodejs.org/en/download/)
-2. Clone the repository
-3. Run `npm install` in the root directory of the document project
-4. Run `npm run docs:dev` to start test on 5173 port
+1. [NodeJS 24](https://nodejs.org/en/download/) をダウンロードしてインストールします。
+2. ドキュメントリポジトリをクローンします。
+3. ドキュメントプロジェクトのルートディレクトリで `npm install` を実行します。
+4. `npm run docs:dev` を実行し、ポート `5173` でプレビューを開始します。
 
-### Localization
+### ローカライズ（多言語対応）
 
-Snap.Hutao.Remastered.Docs project structure is designed as multiple languages site. Each language has its independent folder under `docs` directory.
+Snap.Hutao.Remastered.Docs は多言語サイトとして設計されており、各言語は `docs` ディレクトリ配下に独立したフォルダを持ちます。
 
-**If you wish to add another language document, you can [start an issue in document repository](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered.Docs/issues/new/choose) to ask developer to setup an environment for you, or you can process the following steps by yourself:** 
+**新しい言語のドキュメントを追加したい場合は、[ドキュメントリポジトリで Issue を作成](https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered.Docs/issues/new/choose) して開発者に環境構築を依頼するか、ご自身で以下の手順を進めてください：**
 
-1. make a copy of `zh` folder, rename the new folder as the new language's code
-2. Start your translation work in the new language folder
-3. In `docs/.vuepress/sidebar` folder, duplicate `zh.ts` file
-   1. Rename the file to `{language_code}.ts`
-   2. In the line 4, change `/zh/` to `/{language_code}/`
-   3. Translate all `text` field
-4. In `docs/.vuepress/navbar` folder, duplicate `zh.ts` file
-   1. Rename the file to `{language_code}.ts`
-   2. Replace all `/zh/` to `/{language_code}/`
-   3. Translate all `text` field
-5. In `docs/.vuepress/config.ts`file, add your language information in `locales` and `plugins/docsearchPlugin/locales` dictionary
-6. In `docs/.vuepress/theme.ts`file, add your language information in `locales` dictionary
+1. `zh` フォルダをコピーし、新しい言語コードにリネームします。
+2. 新しい言語フォルダ内で翻訳作業を進めます。
+3. `docs/.vuepress/sidebar` フォルダ内の `zh.ts` を複製します：
+   1. `{language_code}.ts` にリネームします。
+   2. 4 行目の `/zh/` を `/{language_code}/` に変更します。
+   3. すべての `text` フィールドを翻訳します。
+4. `docs/.vuepress/navbar` フォルダ内の `zh.ts` を複製します：
+   1. `{language_code}.ts` にリネームします。
+   2. すべての `/zh/` を `/{language_code}/` に置換します。
+   3. すべての `text` フィールドを翻訳します。
+5. `docs/.vuepress/config.ts` の `locales` および `plugins/docsearchPlugin/locales` に言語情報を追加します。
+6. `docs/.vuepress/theme.ts` の `locales` に言語情報を追加します。
