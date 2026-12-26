@@ -1,32 +1,7 @@
-# Snap.Hutao.Remastered-Archive
+# Snap.Hutao.Remastered
 
-Windows x64 環境向けに再構成した、インストール不要の原神向けポータブルツールキット配布リポジトリです。ネイティブ AOT ビルドとオフライン静的リソースを組み合わせ、解凍後すぐに起動できる構成を目標としています。
+> **Notice**: For personal study and educational use only.
 
-## パッケージの特徴
-
-| 項目 | 概要 |
-| :--- | :--- |
-| 配布形式 | Windows x64 向けポータブル版（解凍のみで動作・MSIX 不要） |
-| 現行リリース | `v0.1.1`（アプリ内部・バイナリバージョン `0.1.1.1226`） |
-| フレームレート設定 | フォアグラウンド既定 120 FPS・統一範囲 10–240 FPS（[`34736384/genshin-fps-unlock`](https://github.com/34736384/genshin-fps-unlock) v3.6.1 / MIT 採用） |
-| オフラインデータ | 15 言語の Proto メタデータおよび 23 カテゴリの静的アイコンを完全版へ同梱 |
-| 更新機能 | 同梱の `Update-Portable.cmd` により本リポジトリの Releases から差分／完全更新に対応 |
-
-## ゲームバージョンごとの対応範囲
-
-本リポジトリはオープンソースとして公開されている派生構成を自律メンテナンス環境で継続管理しているものです。ゲームクライアントのバージョンに応じた動作方針は次の通りです。
-
-- **バージョン 7.3 環境**：従来のインジェクション機能は、利用者の端末内にすでに存在する正規コンポーネントを自動検出・検証してオフライン統合することで引き続き動作します。
-- **バージョン 7.4 以降**：旧インジェクション DLL には対応せず、フレームレート上限解除機能のみ `genshin-fps-unlock` の更新に追従して提供を継続します。
-
-## 導入手順
-
-1. [Releases ページ（`v0.1.1`）](https://github.com/novaHutao/Snap.Hutao.Remastered-Archive/releases/tag/v0.1.1) から `Snap.Hutao.Remastered-Archive-0.1.1-Portable-Full-win-x64.zip` を取得します。
-2. 書き込み権限のある任意のフォルダへ展開し、`Snap.Hutao.Portable.exe` から起動します。
-3. 既存環境から更新する場合は、展開フォルダ内の `Update-Portable.cmd` を実行すると、ユーザーデータ（`Snap.Hutao.Data`）やオフラインリソースを保持したまま上書き更新できます。
-
-## 利用上の注意とライセンス
-
-本プロジェクトは独立した非公式メンテナンス版であり、オリジナル開発チームとは一切関係ありません。プログラムの利用に伴う動作保証やゲームアカウントへの影響については責任を負いかねますので、内容をご確認のうえ自己責任でご利用ください。
-
-ソースコードは [LICENSE](LICENSE)（MIT ライセンス）に基づいて公開しています。独自にビルドや改変を行いたい場合は自由にフォークしてご利用いただけます。また、同梱のフレームレート上限解除モジュールは MIT ライセンスのもと `34736384` の著作物を使用しています。
+- Unofficial repository maintained strictly for personal study and educational purposes.
+- Frame rate unlocking (unified 10–240 FPS range) uses [`34736384/genshin-fps-unlock`](https://github.com/34736384/genshin-fps-unlock) (`v3.6.1`, MIT License).
+- Provided as-is without warranty of any kind.
