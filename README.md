@@ -1,4 +1,4 @@
-# Snap.Hutao.AGY
+# Snap.Hutao.Remastered-Archive
 
 Windows x64 環境向けに再構成した、インストール不要の原神向けポータブルツールキット配布リポジトリです。ネイティブ AOT ビルドとオフライン静的リソースを組み合わせ、解凍後すぐに起動できる構成を目標としています。
 
@@ -7,9 +7,9 @@ Windows x64 環境向けに再構成した、インストール不要の原神�
 | 項目 | 概要 |
 | :--- | :--- |
 | 配布形式 | Windows x64 向けポータブル版（解凍のみで動作・MSIX 不要） |
-| 現行リリース | `v0.1.0`（アプリ内部・バイナリバージョン `0.1.0.1226`） |
+| 現行リリース | `v0.1.1`（アプリ内部・バイナリバージョン `0.1.1.1226`） |
+| フレームレート設定 | フォアグラウンド既定 120 FPS・統一範囲 10–240 FPS（[`34736384/genshin-fps-unlock`](https://github.com/34736384/genshin-fps-unlock) v3.6.1 / MIT 採用） |
 | オフラインデータ | 15 言語の Proto メタデータおよび 23 カテゴリの静的アイコンを完全版へ同梱 |
-| フレームレート解除 | [`34736384/genshin-fps-unlock`](https://github.com/34736384/genshin-fps-unlock)（v3.6.1 / MIT）を独立モジュールとして組み込み |
 | 更新機能 | 同梱の `Update-Portable.cmd` により本リポジトリの Releases から差分／完全更新に対応 |
 
 ## ゲームバージョンごとの対応範囲
@@ -21,9 +21,9 @@ Windows x64 環境向けに再構成した、インストール不要の原神�
 
 ## 導入手順
 
-1. [Releases ページ（`v0.1.0`）](https://github.com/novaHutao/Snap.Hutao.AGY/releases/tag/v0.1.0) から `Snap.Hutao.Remastered-0.1.0-Portable-Full-win-x64.zip` を取得します。
+1. [Releases ページ（`v0.1.1`）](https://github.com/novaHutao/Snap.Hutao.Remastered-Archive/releases/tag/v0.1.1) から `Snap.Hutao.Remastered-Archive-0.1.1-Portable-Full-win-x64.zip` を取得します。
 2. 書き込み権限のある任意のフォルダへ展開し、`Snap.Hutao.Portable.exe` から起動します。
-3. 将来バージョンへ更新する場合は、展開フォルダ内の `Update-Portable.cmd` を実行すると、ユーザーデータ（`Snap.Hutao.Data`）やオフラインリソースを保持したまま上書き更新できます。
+3. 既存環境から更新する場合は、展開フォルダ内の `Update-Portable.cmd` を実行すると、ユーザーデータ（`Snap.Hutao.Data`）やオフラインリソースを保持したまま上書き更新できます。
 
 ## 利用上の注意とライセンス
 
