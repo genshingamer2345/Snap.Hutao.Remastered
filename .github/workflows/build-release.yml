@@ -1,0 +1,471 @@
+name: Build and Publish Releases (1.0.0 / 1.0.1)
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-mini:
+    if: github.repository == 'genshingamer2345/Snap.Hutao.Remastered'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11'
+
+      - name: Build genshin-fps-unlock v3.6.1 UnlockerStub.dll
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $srcDir = Join-Path $env:RUNNER_TEMP 'gfu-mini-src'
+          $resDir = '.github/mini-launcher/Resources'
+          if (Test-Path $srcDir) { Remove-Item -Recurse -Force $srcDir }
+          New-Item -ItemType Directory -Force -Path $resDir | Out-Null
+
+          Write-Host 'Cloning 34736384/genshin-fps-unlock v3.6.1 ...'
+          git clone --branch v3.6.1 --depth 1 https://github.com/34736384/genshin-fps-unlock.git $srcDir
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to clone genshin-fps-unlock v3.6.1' }
+
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          if (-not $vsPath) { throw 'Visual Studio with MSBuild not found on runner.' }
+          $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\amd64\MSBuild.exe'
+          if (-not (Test-Path $msbuild)) {
+            $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\MSBuild.exe'
+          }
+          Write-Host "Using MSBuild: $msbuild (VS: $vsPath)"
+
+          $toolset = $null
+          $toolsetDirs = @(Get-ChildItem -Path (Join-Path $vsPath 'MSBuild\Microsoft\VC') -Recurse -Directory -Filter 'PlatformToolsets' -ErrorAction SilentlyContinue)
+          $available = @()
+          foreach ($td in $toolsetDirs) {
+            if ($td.FullName -match 'x64\\PlatformToolsets') {
+              $available += @(Get-ChildItem -LiteralPath $td.FullName -Directory | Select-Object -ExpandProperty Name)
+            }
+          }
+          Write-Host "Available x64 PlatformToolsets: $(($available | Sort-Object -Unique) -join ', ')"
+          foreach ($candidate in @('v145', 'v143', 'v142')) {
+            if ($available -contains $candidate) {
+              $toolset = $candidate
+              break
+            }
+          }
+          if (-not $toolset) { throw 'No compatible MSVC x64 PlatformToolset found (expected v145/v143/v142).' }
+          Write-Host "Selected PlatformToolset: $toolset"
+
+          $vcxproj = Join-Path $srcDir 'UnlockerStub\UnlockerStub.vcxproj'
+          & $msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 "/p:PlatformToolset=$toolset" /m
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed for UnlockerStub.vcxproj ($LASTEXITCODE)" }
+
+          $builtDll = Get-ChildItem -LiteralPath $srcDir -Recurse -Filter 'UnlockerStub.dll' -File | Select-Object -First 1
+          if (-not $builtDll) { throw 'UnlockerStub.dll not found after MSBuild.' }
+
+          $bytes = [IO.File]::ReadAllBytes($builtDll.FullName)
+          if ($bytes.Length -lt 512 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'UnlockerStub.dll is not a valid PE file.' }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          $sig = [BitConverter]::ToUInt32($bytes, $peOffset)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          $flags = [BitConverter]::ToUInt16($bytes, $peOffset + 22)
+          if ($sig -ne 0x4550 -or $machine -ne 0x8664 -or (($flags -band 0x2000) -eq 0)) {
+            throw "UnlockerStub.dll is not a valid x64 DLL (sig=$sig, machine=$machine, flags=$flags)"
+          }
+          Write-Host "PASS: UnlockerStub.dll verified ($($builtDll.Length) bytes)"
+
+          Copy-Item -LiteralPath $builtDll.FullName -Destination (Join-Path $resDir 'UnlockerStub.dll') -Force
+          Copy-Item -LiteralPath (Join-Path $srcDir 'LICENSE') -Destination (Join-Path $resDir 'LICENSE-genshin-fps-unlock.txt') -Force
+          Remove-Item -Recurse -Force $srcDir
+
+      - name: Publish Mini Game Launcher (1.0.1.exe) and smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $miniOut = Join-Path $env:RUNNER_TEMP 'mini-out'
+          $miniRelease = Join-Path $env:RUNNER_TEMP 'mini-release'
+          foreach ($d in @($miniOut, $miniRelease)) {
+            if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+          }
+
+          dotnet publish .github/mini-launcher/MiniGameLauncher.csproj -c Release -r win-x64 -o $miniOut
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for MiniGameLauncher.csproj ($LASTEXITCODE)" }
+
+          $publishedExe = Join-Path $miniOut 'MiniGameLauncher.exe'
+          if (-not (Test-Path -LiteralPath $publishedExe)) { throw 'MiniGameLauncher.exe not found after publish.' }
+
+          $targetExe = Join-Path $miniRelease '1.0.1.exe'
+          Copy-Item -LiteralPath $publishedExe -Destination $targetExe -Force
+
+          $item = Get-Item -LiteralPath $targetExe
+          if ($item.Length -eq 0) { throw '1.0.1.exe is empty.' }
+
+          $bytes = [IO.File]::ReadAllBytes($targetExe)
+          if ($bytes.Length -lt 512 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw '1.0.1.exe is not a valid PE file.' }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          $sig = [BitConverter]::ToUInt32($bytes, $peOffset)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($sig -ne 0x4550 -or $machine -ne 0x8664) {
+            throw "1.0.1.exe is not a valid x64 PE executable (sig=$sig, machine=$machine)"
+          }
+          Write-Host "PASS: 1.0.1.exe verified as x64 PE ($([math]::Round($item.Length/1MB,2)) MB, $($item.Length) bytes)"
+
+          Write-Host 'Running 1.0.1.exe --smoke-test ...'
+          $proc = Start-Process -FilePath $targetExe -ArgumentList '--smoke-test' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            throw "1.0.1.exe --smoke-test failed with exit code $($proc.ExitCode)"
+          }
+          Write-Host 'PASS: 1.0.1.exe --smoke-test succeeded.'
+
+      - name: Upload 1.0.1.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-release-1.0.1
+          path: ${{ runner.temp }}/mini-release/1.0.1.exe
+          if-no-files-found: error
+
+  build-full:
+    if: github.repository == 'genshingamer2345/Snap.Hutao.Remastered'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      PORTABLE_VERSION: '1.0.0.261226'
+      RELEASE_TAG: 'v1.0.0'
+      FULL_ZIP_NAME: '1.0.0.zip'
+      SEED_URL: 'https://github.com/QGhappycc/Snap.Hutao.AGY/releases/download/v0.1.5.261226/Snap.Hutao.Remastered-0.1.5.261226-Portable-Full-win-x64.zip'
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11'
+
+      - name: Run Release unit tests
+        shell: pwsh
+        run: |
+          dotnet test src/Snap.Hutao.Remastered/Snap.Hutao.Remastered.Test -c Release -- RunConfiguration.TreatNoTestsAsError=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/Test-ViewModelBindingDeclarations.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Native AOT x64 application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet cake publish_signpath.cake --publishAot=true --target=BuildAndZip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/Test-XamlCollectionBoundaries.ps1 -GeneratedDirectory 'src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/obj'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'portable-stage'
+          $appDir = Join-Path $stageRoot 'App'
+          $outDir = Join-Path $env:RUNNER_TEMP 'release-out'
+          if (Test-Path $stageRoot) { Remove-Item -Recurse -Force $stageRoot }
+          if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+          New-Item -ItemType Directory -Force -Path $appDir, $outDir | Out-Null
+
+          $zips = @(Get-ChildItem src/output -File -Filter '*-unsigned.zip')
+          if ($zips.Count -ne 1) { throw "Expected exactly one *-unsigned.zip, found $($zips.Count)" }
+          Write-Host "Extracting $($zips[0].Name) into $appDir"
+          Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $appDir -Force
+
+          ./scripts/Test-NativePublish.ps1 -PublishDirectory $appDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Get-ChildItem -LiteralPath $appDir -Recurse -Filter '*.pdb' -File | Remove-Item -Force
+          Remove-Item -Recurse -Force 'src/output' -ErrorAction SilentlyContinue
+
+      - name: Build genshin-fps-unlock v3.6.1 UnlockerStub.dll and FpsUnlocker helper
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'portable-stage'
+          $fpsDir = Join-Path $stageRoot 'App\FpsUnlocker'
+          $srcDir = Join-Path $env:RUNNER_TEMP 'genshin-fps-unlock'
+          if (Test-Path $srcDir) { Remove-Item -Recurse -Force $srcDir }
+          if (Test-Path $fpsDir) { Remove-Item -Recurse -Force $fpsDir }
+          New-Item -ItemType Directory -Force -Path $fpsDir | Out-Null
+
+          Write-Host 'Cloning 34736384/genshin-fps-unlock v3.6.1 ...'
+          git clone --branch v3.6.1 --depth 1 https://github.com/34736384/genshin-fps-unlock.git $srcDir
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to clone genshin-fps-unlock v3.6.1' }
+
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          if (-not $vsPath) { throw 'Visual Studio with MSBuild not found on runner.' }
+          $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\amd64\MSBuild.exe'
+          if (-not (Test-Path $msbuild)) {
+            $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\MSBuild.exe'
+          }
+
+          $toolset = $null
+          $toolsetDirs = @(Get-ChildItem -Path (Join-Path $vsPath 'MSBuild\Microsoft\VC') -Recurse -Directory -Filter 'PlatformToolsets' -ErrorAction SilentlyContinue)
+          $available = @()
+          foreach ($td in $toolsetDirs) {
+            if ($td.FullName -match 'x64\\PlatformToolsets') {
+              $available += @(Get-ChildItem -LiteralPath $td.FullName -Directory | Select-Object -ExpandProperty Name)
+            }
+          }
+          foreach ($candidate in @('v145', 'v143', 'v142')) {
+            if ($available -contains $candidate) {
+              $toolset = $candidate
+              break
+            }
+          }
+          if (-not $toolset) { throw 'No compatible MSVC x64 PlatformToolset found (expected v145/v143/v142).' }
+
+          $vcxproj = Join-Path $srcDir 'UnlockerStub\UnlockerStub.vcxproj'
+          & $msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 "/p:PlatformToolset=$toolset" /m
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed for UnlockerStub.vcxproj ($LASTEXITCODE)" }
+
+          $builtDll = Get-ChildItem -LiteralPath $srcDir -Recurse -Filter 'UnlockerStub.dll' -File | Select-Object -First 1
+          if (-not $builtDll) { throw 'UnlockerStub.dll not found after MSBuild.' }
+
+          $bytes = [IO.File]::ReadAllBytes($builtDll.FullName)
+          if ($bytes.Length -lt 512 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'UnlockerStub.dll is not a valid PE file.' }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          $sig = [BitConverter]::ToUInt32($bytes, $peOffset)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          $flags = [BitConverter]::ToUInt16($bytes, $peOffset + 22)
+          if ($sig -ne 0x4550 -or $machine -ne 0x8664 -or (($flags -band 0x2000) -eq 0)) {
+            throw "UnlockerStub.dll is not a valid x64 DLL (sig=$sig, machine=$machine, flags=$flags)"
+          }
+
+          Copy-Item -LiteralPath $builtDll.FullName -Destination (Join-Path $fpsDir 'UnlockerStub.dll') -Force
+          Copy-Item -LiteralPath (Join-Path $srcDir 'LICENSE') -Destination (Join-Path $fpsDir 'LICENSE-genshin-fps-unlock.txt') -Force
+          Remove-Item -Recurse -Force $srcDir
+
+          dotnet publish .github/fps-unlocker/FpsUnlocker.csproj -c Release -r win-x64 -o $fpsDir
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for FpsUnlocker.csproj ($LASTEXITCODE)" }
+          Get-ChildItem -LiteralPath $fpsDir -Filter '*.pdb' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+
+      - name: Build portable launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'portable-stage'
+          dotnet publish .github/portable/Portable.csproj -c Release -r win-x64 -o $stageRoot
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -LiteralPath $stageRoot -Depth 0 -Filter '*.pdb' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+          Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $stageRoot 'LICENSE.txt') -Force
+          Copy-Item -LiteralPath 'NOTICE.txt' -Destination (Join-Path $stageRoot 'NOTICE.txt') -Force
+          [IO.File]::WriteAllText((Join-Path $stageRoot 'portable-version.txt'), $env:PORTABLE_VERSION, (New-Object System.Text.UTF8Encoding($false)))
+          if (-not (Test-Path (Join-Path $stageRoot 'Snap.Hutao.Portable.exe'))) { throw 'Portable launcher EXE missing' }
+
+      - name: Download and merge offline metadata and static image bundles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'portable-stage'
+          $seedDir = Join-Path $env:RUNNER_TEMP 'seed-archive'
+          $seedExtract = Join-Path $env:RUNNER_TEMP 'seed-extract'
+          $seedZip = Join-Path $seedDir 'seed.zip'
+
+          foreach ($d in @($seedDir, $seedExtract)) {
+            if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+          }
+          New-Item -ItemType Directory -Force -Path $seedDir, $seedExtract | Out-Null
+
+          Write-Host "Downloading seed archive from $($env:SEED_URL) ..."
+          & curl.exe -fsSL -L $env:SEED_URL -o $seedZip
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $seedZip)) {
+            throw "Failed to download seed archive from $($env:SEED_URL)"
+          }
+          $seedLen = (Get-Item -LiteralPath $seedZip).Length
+          Write-Host "Downloaded seed archive ($([math]::Round($seedLen/1MB,2)) MB)"
+
+          & 7z x $seedZip "-o$seedExtract" 'App\BundledMetadata' 'App\BundledImages' -y | Out-Host
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $seedExtract 'App\BundledMetadata'))) {
+            & 7z x $seedZip "-o$seedExtract" 'App/BundledMetadata/*' 'App/BundledImages/*' -y | Out-Host
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $seedExtract 'App\BundledMetadata')) -or -not (Test-Path -LiteralPath (Join-Path $seedExtract 'App\BundledImages'))) {
+            throw 'Failed to extract App\BundledMetadata and App\BundledImages from seed archive.'
+          }
+
+          Remove-Item -LiteralPath $seedDir -Recurse -Force
+
+          $targetMeta = Join-Path $stageRoot 'App\BundledMetadata'
+          $targetImages = Join-Path $stageRoot 'App\BundledImages'
+          foreach ($t in @($targetMeta, $targetImages)) {
+            if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Recurse -Force }
+          }
+          Move-Item -LiteralPath (Join-Path $seedExtract 'App\BundledMetadata') -Destination $targetMeta
+          Move-Item -LiteralPath (Join-Path $seedExtract 'App\BundledImages') -Destination $targetImages
+          Remove-Item -LiteralPath $seedExtract -Recurse -Force
+
+          $metaFiles = @(Get-ChildItem -LiteralPath $targetMeta -Filter 'GenshinMetadata.hutaobin' -File -Recurse)
+          if ($metaFiles.Count -lt 5) {
+            throw "Expected at least 5 bundled metadata locales, found $($metaFiles.Count)"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $targetImages 'manifest.json'))) {
+            throw 'BundledImages/manifest.json missing!'
+          }
+          Write-Host "PASS: Merged $($metaFiles.Count) metadata locales and BundledImages."
+
+      - name: End-to-end Windows startup smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'portable-stage'
+          $launcher = Join-Path $stageRoot 'Snap.Hutao.Portable.exe'
+          $dataDir = Join-Path $stageRoot 'Snap.Hutao.Data'
+          if (Test-Path $dataDir) { Remove-Item -Recurse -Force $dataDir }
+
+          $null = Start-Process -FilePath $launcher -WorkingDirectory $stageRoot -PassThru
+
+          $deadline = (Get-Date).AddSeconds(60)
+          $appProc = $null
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 2
+            $candidate = Get-Process -Name 'Snap.Hutao.Remastered' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($candidate -and $candidate.MainWindowHandle -ne 0 -and $candidate.Responding) {
+              $appProc = $candidate
+              break
+            }
+          }
+
+          if (-not $appProc) {
+            Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like '*Hutao*' } | Format-Table Name, Id, Responding, MainWindowTitle
+            throw 'Snap.Hutao.Remastered did not open a responsive main window within 60s.'
+          }
+
+          Write-Host "Window title: $($appProc.MainWindowTitle)"
+          if (-not $appProc.MainWindowTitle.Contains($env:PORTABLE_VERSION)) {
+            throw "Expected main window title to contain $($env:PORTABLE_VERSION), got: $($appProc.MainWindowTitle)"
+          }
+          if (-not (Test-Path $dataDir)) {
+            throw 'Portable data directory Snap.Hutao.Data was not created!'
+          }
+
+          Start-Sleep -Seconds 5
+          $appProc.Refresh()
+          if ($appProc.HasExited -or -not $appProc.Responding) {
+            throw 'Application did not stay responsive after initial startup.'
+          }
+
+          Write-Host "WebView2 initialized: $(Test-Path (Join-Path $dataDir 'WebView2'))"
+
+          $null = $appProc.CloseMainWindow()
+          if (-not $appProc.WaitForExit(15000)) {
+            $appProc.Kill($true)
+            $null = $appProc.WaitForExit(5000)
+          }
+
+          Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -and $_.CommandLine.Contains($dataDir) } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+          for ($attempt = 1; $attempt -le 10; $attempt++) {
+            if (-not (Test-Path $dataDir)) { break }
+            try {
+              Remove-Item -LiteralPath $dataDir -Recurse -Force -ErrorAction Stop
+              break
+            } catch {
+              if ($attempt -eq 10) { throw }
+              Start-Sleep -Seconds 2
+            }
+          }
+          Write-Host 'PASS: Portable startup smoke test succeeded.'
+
+      - name: Package 1.0.0.zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'portable-stage'
+          $outDir = Join-Path $env:RUNNER_TEMP 'release-out'
+          $fullPath = Join-Path $outDir $env:FULL_ZIP_NAME
+          if (Test-Path $fullPath) { Remove-Item -Force $fullPath }
+
+          & 7z a -tzip -mx=1 $fullPath "$stageRoot\*" | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "7z failed for 1.0.0.zip ($LASTEXITCODE)" }
+
+          $limit = [long]2147483648
+          $len = (Get-Item $fullPath).Length
+          Write-Host "1.0.0.zip (-mx=1) size: $([math]::Round($len/1MB,2)) MB ($len bytes)"
+          if ($len -ge $limit) {
+            Write-Warning '1.0.0.zip exceeds 2 GiB GitHub Release limit; repacking with -mx=5 ...'
+            Remove-Item -Force $fullPath
+            & 7z a -tzip -mx=5 $fullPath "$stageRoot\*" | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "7z failed on -mx=5 repack ($LASTEXITCODE)" }
+            $len = (Get-Item $fullPath).Length
+            Write-Host "1.0.0.zip (-mx=5) size: $([math]::Round($len/1MB,2)) MB ($len bytes)"
+            if ($len -ge $limit) {
+              throw "1.0.0.zip still exceeds 2 GiB limit ($len bytes)."
+            }
+          }
+
+      - name: Publish Release v1.0.0 (non-latest)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fullPath = Join-Path (Join-Path $env:RUNNER_TEMP 'release-out') $env:FULL_ZIP_NAME
+          $exists = $false
+          try {
+            $null = gh release view $env:RELEASE_TAG -R $env:GITHUB_REPOSITORY 2>$null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch {}
+
+          if ($exists) {
+            gh release upload $env:RELEASE_TAG $fullPath -R $env:GITHUB_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $env:RELEASE_TAG -R $env:GITHUB_REPOSITORY --title 'v1.0.0' --notes 'For personal study and educational use only.' --latest=false
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release create $env:RELEASE_TAG $fullPath `
+              -R $env:GITHUB_REPOSITORY `
+              --target 'release' `
+              --title 'v1.0.0' `
+              --notes 'For personal study and educational use only.' `
+              --latest=false
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+  publish-mini-release:
+    needs: [build-full, build-mini]
+    if: github.repository == 'genshingamer2345/Snap.Hutao.Remastered'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download 1.0.1.exe artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mini-release-1.0.1
+          path: mini-release
+
+      - name: Publish Release v1.0.1 (Latest / Main)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls -lh mini-release/1.0.1.exe
+          if gh release view v1.0.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.1 mini-release/1.0.1.exe -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit v1.0.1 -R "$GITHUB_REPOSITORY" \
+              --title 'v1.0.1' \
+              --notes 'For personal study and educational use only.' \
+              --latest
+          else
+            gh release create v1.0.1 mini-release/1.0.1.exe \
+              -R "$GITHUB_REPOSITORY" \
+              --target release \
+              --title 'v1.0.1' \
+              --notes 'For personal study and educational use only.' \
+              --latest
+          fi

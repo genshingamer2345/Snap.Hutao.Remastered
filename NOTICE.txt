@@ -1,0 +1,10 @@
+Snap.Hutao.Remastered
+For personal study and educational use only.
+
+This package is provided strictly for personal study and educational purposes,
+as-is without warranty of any kind.
+
+Third-Party Notice:
+- 34736384/genshin-fps-unlock (v3.6.1)
+  https://github.com/34736384/genshin-fps-unlock
+  Licensed under the MIT License. See App\FpsUnlocker\LICENSE-genshin-fps-unlock.txt.

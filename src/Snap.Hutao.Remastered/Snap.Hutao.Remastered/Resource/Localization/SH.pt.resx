@@ -3260,7 +3260,7 @@ Espaço disponível: {2}</value>
     <value>Incapaz de Desbloquear Limite de Taxa de Fotogramas?</value>
   </data>
   <data name="ViewPageLaunchGameUnlockFpsDescription" xml:space="preserve">
-    <value>Desative o V-Sync nas configurações do jogo. Talvez você precise de uma placa gráfica de alto desempenho para suportar um limite alto de taxa de quadros, e defina o valor para -1 para taxa de quadros ilimitada.</value>
+    <value>A meta padrão em primeiro plano é de 120 FPS. Escolha um valor na faixa de 10–240 FPS. O desempenho do dispositivo, a sincronização vertical e o driver gráfico podem limitar a taxa real.</value>
   </data>
   <data name="ViewPageLaunchGameUseHoyolabAccountDescription" xml:space="preserve">
     <value>Use o utilizador {米游社} / HoYoLAB atualmente selecionado para iniciar sessão, os parâmetros de inicialização precisam ser ativados</value>

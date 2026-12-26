@@ -18,6 +18,7 @@ public sealed class DefaultLaunchExecutionInvoker : AbstractLaunchExecutionInvok
             new LaunchExecutionWindowsHDRHandler(),
             new LaunchExecutionGameProcessStartHandler(),
             new LaunchExecutionGameIslandHandler(resume: false),
+            new LaunchExecutionFpsUnlockerHandler(),
             new LaunchExecutionOverlayHandler(),
             new LaunchExecutionStarwardPlayTimeStatisticsHandler(),
             new LaunchExecutionBetterGenshinImpactAutomationHandler(),

@@ -3260,7 +3260,7 @@ Spazio disponibile: {2}</value>
     <value>Impossibile sbloccare il limite di frame rate?</value>
   </data>
   <data name="ViewPageLaunchGameUnlockFpsDescription" xml:space="preserve">
-    <value>Disattiva l'opzione "Sincronizzazione verticale" all'interno del gioco. È necessaria una GPU ad alte prestazioni per supportare frame rate più elevati. Imposta il valore a -1 per frame rate illimitati.</value>
+    <value>Il valore predefinito in primo piano è 120 FPS. Puoi scegliere un valore nell’intervallo 10–240 FPS. Le prestazioni hardware, la sincronizzazione verticale e i driver grafici possono limitare la frequenza effettiva.</value>
   </data>
   <data name="ViewPageLaunchGameUseHoyolabAccountDescription" xml:space="preserve">
     <value>Accedi con l'utente 米游社 / HoYoLAB attualmente selezionato. È necessario abilitare i "Parametri di avvio"</value>

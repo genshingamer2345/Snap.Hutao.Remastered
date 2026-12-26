@@ -19,7 +19,7 @@ public sealed class LaunchExecutionGameIslandHandler : AbstractLaunchExecutionHa
 
     public override ValueTask BeforeAsync(BeforeLaunchExecutionContext context)
     {
-        if (context.LaunchOptions.IsIslandEnabled.Value)
+        if (context.LaunchOptions.RequiresLegacyIslandInjection)
         {
             interop = new(resume);
             return interop.BeforeAsync(context);
@@ -30,7 +30,7 @@ public sealed class LaunchExecutionGameIslandHandler : AbstractLaunchExecutionHa
 
     public override ValueTask ExecuteAsync(LaunchExecutionContext context)
     {
-        if (!context.LaunchOptions.IsIslandEnabled.Value)
+        if (!context.LaunchOptions.RequiresLegacyIslandInjection)
         {
             return ValueTask.CompletedTask;
         }

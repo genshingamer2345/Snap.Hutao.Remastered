@@ -241,6 +241,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
 
         Storage.CacheFolderView = new(taskContext, HutaoRuntime.LocalCacheDirectory);
         Storage.DataFolderView = new(taskContext, HutaoRuntime.DataDirectory);
+        Storage.RefreshStaticResourceStatus();
 
         UpdateInfo = updateService.UpdateInfo;
 

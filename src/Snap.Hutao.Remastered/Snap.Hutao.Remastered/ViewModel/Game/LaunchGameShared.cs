@@ -1,4 +1,4 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 // Copyright (c) Millennium-Science-Technology-R-D-Inst. All rights reserved.
 // Licensed under the MIT license.
@@ -113,6 +113,10 @@ public sealed partial class LaunchGameShared
 
                 await invoker.InvokeAsync(context).ConfigureAwait(false);
             }
+            catch (LaunchGuidanceException ex)
+            {
+                scope.ServiceProvider.GetRequiredService<IMessenger>().Send(InfoBarMessage.Error(ex.Title, ex.Message));
+            }
             catch (Exception ex)
             {
                 scope.ServiceProvider.GetRequiredService<IMessenger>().Send(InfoBarMessage.Error(ex));
@@ -157,6 +161,10 @@ public sealed partial class LaunchGameShared
                     };
 
                     await new ResumeLaunchExecutionInvoker().InvokeAsync(context).ConfigureAwait(false);
+                }
+                catch (LaunchGuidanceException ex)
+                {
+                    messenger.Send(InfoBarMessage.Error(ex.Title, ex.Message));
                 }
                 catch (Exception ex)
                 {

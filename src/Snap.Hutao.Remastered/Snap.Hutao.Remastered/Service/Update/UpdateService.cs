@@ -49,6 +49,11 @@ public sealed partial class UpdateService : IUpdateService
         using SentrySpanScope span = SentrySpanScope.StartOperation("update.check", "update");
         span.SetData("update.current_version", $"{HutaoRuntime.Version}");
 
+        if (!RuntimeEnvironment.IsPackaged)
+        {
+            return new() { Kind = CheckUpdateResultKind.AlreadyUpdated };
+        }
+
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
             CheckUpdateResult checkUpdateResult = new();
